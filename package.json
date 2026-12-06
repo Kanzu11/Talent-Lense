@@ -2,31 +2,20 @@
   "name": "talentlens",
   "version": "1.0.0",
   "private": true,
-  "description": "TalentLens AI — Transparent RAG Resume Screener & Interview Prep Dashboard",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
+  "description": "TalentLens AI — client and server live in ./client and ./server and deploy independently. These scripts are local-dev conveniences only.",
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,cyan \"npm run dev -w @talentlens/api\" \"npm run dev -w @talentlens/web\"",
-    "build": "npm run build -w @talentlens/shared && npm run build -w @talentlens/api && npm run build -w @talentlens/web",
-    "typecheck": "npm run build -w @talentlens/shared && npm run typecheck -w @talentlens/api && npm run typecheck -w @talentlens/web",
-    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\" \"apps/*/src/**/*.{ts,tsx}\"",
-    "test": "npm run build -w @talentlens/shared && npm run test -w @talentlens/api",
-    "db:index": "npm run db:index -w @talentlens/api",
-    "seed": "npm run seed -w @talentlens/api",
-    "seed:files": "npm run seed:files -w @talentlens/api"
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n server,client -c blue,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "start": "concurrently -n server,client -c blue,cyan \"npm run start --prefix server\" \"npm run preview --prefix client\"",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "test": "npm test --prefix server",
+    "typecheck": "npm run typecheck --prefix server && npm run typecheck --prefix client",
+    "lint": "npm run lint --prefix server && npm run lint --prefix client",
+    "db:index": "npm run db:index --prefix server",
+    "seed": "npm run seed --prefix server",
+    "seed:files": "npm run seed:files --prefix server"
   },
   "devDependencies": {
-    "@eslint/js": "^9.21.0",
-    "concurrently": "^9.1.2",
-    "eslint": "^9.21.0",
-    "globals": "^16.0.0",
-    "typescript": "^5.8.2",
-    "typescript-eslint": "^8.25.0"
-  },
-  "engines": {
-    "node": ">=20.0.0"
+    "concurrently": "^9.1.2"
   }
 }
-
