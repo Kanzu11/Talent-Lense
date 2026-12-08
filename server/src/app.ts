@@ -67,6 +67,10 @@ export function createApp() {
   app.use(sanitizeRequestInput);
   app.use("/api", apiGlobalLimiter);
 
+  app.get("/", (_req, res) => {
+    res.json({ ok: true, service: "TalentLens API" });
+  });
+
   app.get("/api/health", (_req, res) => {
     if (env.NODE_ENV === "production") {
       res.json({ ok: true });

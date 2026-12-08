@@ -1,8 +1,18 @@
 // In production set VITE_API_URL to the deployed API (e.g. https://api.example.com/api).
 // In local dev it falls back to "/api", which Vite proxies to the server.
-const API_BASE = (
-  (import.meta.env.VITE_API_URL as string | undefined)?.trim() || "/api"
-).replace(/\/+$/, "");
+function normalizeApiBase(raw?: string): string {
+  const trimmed = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!trimmed) return "/api";
+  if (trimmed.startsWith("/")) return trimmed;
+
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+
+  return /\/api$/i.test(withProtocol) ? withProtocol : `${withProtocol}/api`;
+}
+
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL as string | undefined);
 
 export class ApiError extends Error {
   public readonly status: number;
