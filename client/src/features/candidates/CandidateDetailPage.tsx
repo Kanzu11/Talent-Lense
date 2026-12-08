@@ -74,7 +74,7 @@ function QuestionCard({
               onClick={() => onJumpToLine(q.lineStart!, q.lineEnd ?? q.lineStart!)}
               className="font-mono-code text-[11.5px] text-[var(--accent)] hover:underline cursor-pointer shrink-0"
             >
-              Inspect L{q.lineStart}
+              View line {q.lineStart}
               {q.lineEnd && q.lineEnd !== q.lineStart ? `–${q.lineEnd}` : ""}
             </button>
           )}
@@ -287,10 +287,10 @@ export function CandidateDetailPage() {
                 leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
                 onClick={async () => {
                   await reevaluate.mutateAsync(candidate.id);
-                  notify("Candidate queued for fresh RAG evaluation.", "default");
+                  notify("Refreshing candidate review...", "default");
                 }}
               >
-                Re-evaluate
+                Re-score
               </Button>
 
               <Button
@@ -352,7 +352,7 @@ export function CandidateDetailPage() {
               options={[
                 {
                   value: "evaluation",
-                  label: "Evaluation & CV Citations",
+                  label: "Score & Resume Quotes",
                   count: ev?.verifiedCitationCount,
                 },
                 {
@@ -369,7 +369,7 @@ export function CandidateDetailPage() {
 
             {ev && (
               <span className="text-[12px] text-[var(--ink-tertiary)] tabular-nums">
-                Raw weighted score: {ev.rawWeightedScore}/100 · Model: {ev.model}
+                Weighted score: {ev.rawWeightedScore}/100
               </span>
             )}
           </div>
@@ -393,10 +393,10 @@ export function CandidateDetailPage() {
                   value={mobileEvalPane}
                   onChange={setMobileEvalPane}
                   options={[
-                    { value: "rubric", label: "Rubric Breakdown" },
+                    { value: "rubric", label: "Score Breakdown" },
                     {
                       value: "transcript",
-                      label: "CV Transcript",
+                      label: "Full Resume",
                       count: candidate.lines.length,
                     },
                   ]}
@@ -414,19 +414,19 @@ export function CandidateDetailPage() {
               >
               {ev ? (
                 <>
-                  {/* Executive Summary */}
+                  {/* Summary */}
                   <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-2">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
-                      Evaluation Synthesis
+                      Summary
                     </p>
                     <p className="text-[14px] leading-[1.6] text-[var(--ink-primary)]">
                       {ev.summary}
                     </p>
                     {ev.cappedByMustHave && (
                       <div className="mt-2 rounded-lg p-3 bg-[var(--band-low-bg)] border border-[var(--band-low-border)] text-[12.5px] text-[var(--band-low-fg)]">
-                        Raw weighted score ({ev.rawWeightedScore}/100) was capped at{" "}
-                        <strong>49</strong> because required Must-Have{" "}
-                        <strong>{ev.missingMustHaves.join(", ")}</strong> had no verifiable evidence on the CV.
+                        Weighted score ({ev.rawWeightedScore}/100) was capped at{" "}
+                        <strong>49</strong> because required must-have{" "}
+                        <strong>{ev.missingMustHaves.join(", ")}</strong> had no clear evidence on the resume.
                       </div>
                     )}
                   </div>
@@ -487,8 +487,8 @@ export function CandidateDetailPage() {
                               </Badge>
                             </div>
                             <p className="mt-0.5 text-[11.5px] text-[var(--ink-tertiary)] tabular-nums">
-                              {crit.kind === "must_have" ? "Must-have" : "Nice-to-have"} · Weight{" "}
-                              {crit.weight}
+                              {crit.kind === "must_have" ? "Must-have" : "Nice-to-have"} · Priority{" "}
+                              {crit.weight}/10
                             </p>
                           </div>
 
@@ -540,14 +540,14 @@ export function CandidateDetailPage() {
                                         </>
                                       ) : (
                                         <span className="text-[var(--band-mid-fg)]">
-                                          Unverified paraphrase
+                                          Paraphrased note
                                         </span>
                                       )}
                                     </span>
                                     <span className="font-mono-code text-[var(--accent)]">
-                                      {cit.section} · L{cit.lineStart}
+                                      {cit.section} · Line {cit.lineStart}
                                       {cit.lineEnd !== cit.lineStart
-                                        ? `–L${cit.lineEnd}`
+                                        ? `–${cit.lineEnd}`
                                         : ""}{" "}
                                       →
                                     </span>
@@ -569,8 +569,8 @@ export function CandidateDetailPage() {
                 <div className="surface-card rounded-2xl p-8 text-center">
                   <p className="text-[14px] text-[var(--ink-secondary)]">
                     {candidate.status === "failed"
-                      ? candidate.error ?? "Evaluation failed."
-                      : "RAG evaluation is currently running on this resume..."}
+                      ? candidate.error ?? "Review could not be completed."
+                      : "Reviewing this resume against your requirements..."}
                   </p>
                 </div>
               )}
@@ -588,7 +588,7 @@ export function CandidateDetailPage() {
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-[var(--ink-secondary)]" />
                     <span className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      Extracted CV Transcript ({candidate.lines.length} lines)
+                      Resume Text ({candidate.lines.length} lines)
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -598,7 +598,7 @@ export function CandidateDetailPage() {
                         onClick={() => setActiveRange(null)}
                         className="font-mono-code text-[11.5px] text-[var(--accent)] hover:underline cursor-pointer"
                       >
-                        Focused L{activeRange.start}
+                        Line {activeRange.start}
                         {activeRange.end !== activeRange.start
                           ? `–${activeRange.end}`
                           : ""}{" "}
@@ -614,7 +614,7 @@ export function CandidateDetailPage() {
                       onClick={() => setMobileEvalPane("rubric")}
                       className="lg:hidden text-[11.5px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
                     >
-                      ← Back to rubric
+                      ← Back to score breakdown
                     </button>
                   </div>
                 </div>

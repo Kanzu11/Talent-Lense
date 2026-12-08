@@ -2,6 +2,7 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { HttpError } from "../middleware/errorHandler.js";
 import { orgScope, requireAuth } from "../middleware/requireAuth.js";
+import { aiAndUploadLimiter } from "../middleware/security.js";
 import { CandidateModel } from "../models/Candidate.js";
 import { EvaluationModel } from "../models/Evaluation.js";
 import { InterviewGuideModel } from "../models/InterviewGuide.js";
@@ -56,7 +57,7 @@ candidatesRouter.get("/:id", async (req, res, next) => {
   }
 });
 
-candidatesRouter.post("/:id/reevaluate", async (req, res, next) => {
+candidatesRouter.post("/:id/reevaluate", aiAndUploadLimiter, async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       throw new HttpError(400, "Invalid candidate ID");
@@ -122,8 +123,15 @@ async function loadGuideExportContext(
     throw new HttpError(404, "Interview guide is not ready yet.");
   }
 
+  const safeSlug =
+    candidate.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "candidate";
+
   return {
-    slug: candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    slug: safeSlug,
     payload: {
       candidate: serializeCandidateListItem(candidate),
       jobTitle: job?.title ?? "Role",

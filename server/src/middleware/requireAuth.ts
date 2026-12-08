@@ -39,7 +39,10 @@ export function signAccessToken(ctx: AuthContext): string {
     email: ctx.email,
     type: "access",
   };
-  return jwt.sign(payload, env.JWT_ACCESS_SECRET, { expiresIn: "15m" });
+  return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
+    algorithm: "HS256",
+    expiresIn: "15m",
+  });
 }
 
 export function signRefreshToken(ctx: AuthContext): string {
@@ -50,7 +53,10 @@ export function signRefreshToken(ctx: AuthContext): string {
     email: ctx.email,
     type: "refresh",
   };
-  return jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: "7d" });
+  return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
+    algorithm: "HS256",
+    expiresIn: "7d",
+  });
 }
 
 /**
@@ -100,8 +106,14 @@ export async function requireAuth(
 
   if (accessRaw) {
     try {
-      const decoded = jwt.verify(accessRaw, env.JWT_ACCESS_SECRET) as TokenPayload;
-      if (decoded.type === "access" && mongoose.isValidObjectId(decoded.sub)) {
+      const decoded = jwt.verify(accessRaw, env.JWT_ACCESS_SECRET, {
+        algorithms: ["HS256"],
+      }) as TokenPayload;
+      if (
+        decoded.type === "access" &&
+        mongoose.isValidObjectId(decoded.sub) &&
+        mongoose.isValidObjectId(decoded.orgId)
+      ) {
         req.auth = {
           userId: new mongoose.Types.ObjectId(decoded.sub),
           orgId: new mongoose.Types.ObjectId(decoded.orgId),
@@ -118,8 +130,14 @@ export async function requireAuth(
 
   if (refreshRaw) {
     try {
-      const decoded = jwt.verify(refreshRaw, env.JWT_REFRESH_SECRET) as TokenPayload;
-      if (decoded.type === "refresh" && mongoose.isValidObjectId(decoded.sub)) {
+      const decoded = jwt.verify(refreshRaw, env.JWT_REFRESH_SECRET, {
+        algorithms: ["HS256"],
+      }) as TokenPayload;
+      if (
+        decoded.type === "refresh" &&
+        mongoose.isValidObjectId(decoded.sub) &&
+        mongoose.isValidObjectId(decoded.orgId)
+      ) {
         const user = await UserModel.findById(decoded.sub);
         if (user) {
           const ctx: AuthContext = {

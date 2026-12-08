@@ -1,0 +1,23 @@
+{
+  "name": "TalentLens",
+  "short_name": "TalentLens",
+  "description": "Screen resumes against clear role requirements, see exact resume quotes behind every score, and prepare structured interview guides.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

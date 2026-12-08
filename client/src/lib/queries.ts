@@ -39,19 +39,7 @@ export function useLogin() {
         body: JSON.stringify(input),
       }),
     onSuccess: (data) => {
-      qc.setQueryData(["auth", "me"], data);
-    },
-  });
-}
-
-export function useDemoLogin() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      apiRequest<AuthSession>("/auth/demo", {
-        method: "POST",
-      }),
-    onSuccess: (data) => {
+      qc.clear();
       qc.setQueryData(["auth", "me"], data);
     },
   });
@@ -66,6 +54,7 @@ export function useRegister() {
         body: JSON.stringify(input),
       }),
     onSuccess: (data) => {
+      qc.clear();
       qc.setQueryData(["auth", "me"], data);
     },
   });
@@ -80,6 +69,7 @@ export function useJoinOrg() {
         body: JSON.stringify(input),
       }),
     onSuccess: (data) => {
+      qc.clear();
       qc.setQueryData(["auth", "me"], data);
     },
   });
@@ -128,6 +118,7 @@ export function useResetPassword() {
         body: JSON.stringify(input),
       }),
     onSuccess: (data) => {
+      qc.clear();
       qc.setQueryData(["auth", "me"], data);
     },
   });
@@ -154,9 +145,8 @@ export function useLogout() {
         method: "POST",
       }),
     onSuccess: () => {
+      qc.clear();
       qc.setQueryData(["auth", "me"], null);
-      qc.removeQueries({ queryKey: ["jobs"] });
-      qc.removeQueries({ queryKey: ["candidates"] });
     },
   });
 }

@@ -45,7 +45,7 @@ export function JobRankingPage() {
     try {
       const added = await uploadMutation.mutateAsync(files);
       notify(
-        `Uploaded ${added.length} resume${added.length === 1 ? "" : "s"} for RAG evaluation.`,
+        `Uploaded ${added.length} resume${added.length === 1 ? "" : "s"} for review.`,
         "success"
       );
     } catch (err) {
@@ -149,7 +149,7 @@ export function JobRankingPage() {
                 className="w-full sm:w-auto"
                 leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
               >
-                Edit rubric
+                Edit requirements
               </Button>
             </Link>
           </div>
@@ -207,7 +207,7 @@ export function JobRankingPage() {
               </p>
               <p className="mt-1 text-[13px] text-[var(--ink-tertiary)]">
                 {candidates.length === 0
-                  ? "Drop single or bulk PDF/DOCX resumes above to extract sections, run vector retrieval, and score."
+                  ? "Upload one or more PDF or Word resumes above to automatically score and rank candidates."
                   : "Try clearing your search query or switching score bands."}
               </p>
             </div>
@@ -312,7 +312,7 @@ export function JobRankingPage() {
                                 variant="secondary"
                                 rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                               >
-                                Evidence
+                                Review
                               </Button>
                             </Link>
                           </div>
@@ -334,9 +334,9 @@ export function JobRankingPage() {
                       <th className="py-3 px-2 w-12">Rank</th>
                       <th className="py-3 px-3">Score</th>
                       <th className="py-3 px-4">Candidate</th>
-                      <th className="py-3 px-4">Rubric Evidence</th>
-                      <th className="py-3 px-4">Citations & Flags</th>
-                      <th className="py-3 pl-4 pr-5 text-right">Inspect</th>
+                      <th className="py-3 px-4">Requirements</th>
+                      <th className="py-3 px-4">Quotes & Flags</th>
+                      <th className="py-3 pl-4 pr-5 text-right">Details</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-hairline)] text-[13.5px]">
@@ -427,7 +427,7 @@ export function JobRankingPage() {
                               <div className="flex items-center gap-3 text-[12px]">
                                 <span className="inline-flex items-center gap-1 text-[var(--ink-secondary)]">
                                   <CheckCircle2 className="h-3.5 w-3.5 text-[var(--band-high-fg)]" />
-                                  {c.verifiedCitationCount} cited
+                                  {c.verifiedCitationCount} quote{c.verifiedCitationCount === 1 ? "" : "s"}
                                 </span>
                                 {c.redFlagCount > 0 && (
                                   <span className="inline-flex items-center gap-1 text-[var(--band-low-fg)] font-medium">
@@ -448,7 +448,7 @@ export function JobRankingPage() {
                                 variant="ghost"
                                 rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                               >
-                                Evidence
+                                Review
                               </Button>
                             </Link>
                           </td>

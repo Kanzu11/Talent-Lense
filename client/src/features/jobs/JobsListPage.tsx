@@ -31,7 +31,7 @@ export function JobsListPage() {
               Hiring Pipeline
             </p>
             <h1 className="mt-1 text-[24px] sm:text-[28px] font-semibold tracking-[-0.025em] text-[var(--ink-primary)]">
-              Open roles & rubrics
+              Open roles
             </h1>
           </div>
 
@@ -41,7 +41,7 @@ export function JobsListPage() {
               className="w-full sm:w-auto"
               leftIcon={<Plus className="h-4 w-4" />}
             >
-              New role & rubric
+              New role
             </Button>
           </Link>
         </div>
@@ -122,7 +122,7 @@ export function JobsListPage() {
                         variant="ghost"
                         leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
                       >
-                        Rubric
+                        Edit
                       </Button>
                     </Link>
                     <Link to={`/jobs/${job.id}`}>
@@ -149,7 +149,7 @@ export function JobsListPage() {
                 <thead>
                   <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
                     <th className="py-3 pl-5 pr-4">Role</th>
-                    <th className="py-3 px-4">Rubric</th>
+                    <th className="py-3 px-4">Requirements</th>
                     <th className="py-3 px-4">Applicants</th>
                     <th className="py-3 px-4">Top Match</th>
                     <th className="py-3 px-4">Updated</th>
@@ -219,7 +219,7 @@ export function JobsListPage() {
                               variant="ghost"
                               leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
                             >
-                              Rubric
+                              Edit
                             </Button>
                           </Link>
                           <Link to={`/jobs/${job.id}`}>

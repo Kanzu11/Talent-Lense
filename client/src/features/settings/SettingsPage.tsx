@@ -45,7 +45,7 @@ export function SettingsPage() {
       notify(
         res.delivered
           ? `Invitation emailed to ${inviteRecipient.trim()}.`
-          : `Invite generated (check SMTP settings in .env for live email delivery).`,
+          : "Invite link is ready to copy and share with your teammate.",
         res.delivered ? "success" : "default"
       );
     } catch (err) {
@@ -59,7 +59,7 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[12px] font-medium uppercase tracking-[0.07em] text-[var(--ink-tertiary)]">
-              Organization & Runtime
+              Workspace Settings
             </p>
             <h1 className="mt-1 text-[24px] sm:text-[28px] font-semibold tracking-[-0.025em] text-[var(--ink-primary)]">
               {session.organization.name}
@@ -88,7 +88,7 @@ export function SettingsPage() {
           </div>
 
           <p className="text-[13px] text-[var(--ink-secondary)]">
-            Invite hiring managers or recruiters directly via email or share your workspace link. All roles, resumes, and embeddings are isolated to {session.organization.name}.
+            Invite hiring managers or recruiters directly via email or share your workspace link. All roles, resumes, and candidate reviews stay private to {session.organization.name}.
           </p>
 
           {isAdmin && (
@@ -139,10 +139,10 @@ export function SettingsPage() {
                 leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
                 onClick={async () => {
                   await regenerateInvite.mutateAsync();
-                  notify("Generated a new invite link.", "default");
+                  notify("Created a new invite link.", "default");
                 }}
               >
-                Rotate
+                Reset link
               </Button>
             )}
           </div>
@@ -188,10 +188,10 @@ export function SettingsPage() {
         <div className="surface-card rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-[15.5px] font-semibold text-[var(--ink-primary)]">
-              Interface appearance
+              Appearance
             </h2>
             <p className="text-[13px] text-[var(--ink-secondary)]">
-              Switch between light and dark Liquid Glass optical palettes.
+              Choose between light and dark appearance.
             </p>
           </div>
 
@@ -205,65 +205,49 @@ export function SettingsPage() {
           />
         </div>
 
-        {/* RAG, Database & SMTP Runtime Status */}
+        {/* Workspace Privacy & Status */}
         <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[var(--accent)]" />
             <h2 className="text-[15.5px] font-semibold text-[var(--ink-primary)]">
-              RAG, Vector Search & Email telemetry
+              Workspace privacy & status
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <div className="rounded-xl p-3.5 bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
               <p className="text-[11px] uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
-                AI Provider
+                Team privacy
               </p>
               <p className="mt-1 text-[14px] font-semibold text-[var(--ink-primary)]">
-                {session.system.aiProvider}
+                Private workspace
               </p>
-              <p className="font-mono-code text-[11.5px] text-[var(--ink-secondary)] truncate">
-                {session.system.aiModel}
+              <p className="text-[11.5px] text-[var(--ink-secondary)]">
+                Only invited members of {session.organization.name} can view roles and resumes
               </p>
             </div>
 
             <div className="rounded-xl p-3.5 bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
               <p className="text-[11px] uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
-                MongoDB Cluster
+                Resume screening
               </p>
               <p className="mt-1 text-[14px] font-semibold text-[var(--ink-primary)]">
-                {session.system.databaseMode === "atlas"
-                  ? "MongoDB Atlas"
-                  : "Ephemeral Dev Memory"}
+                Ready
               </p>
               <p className="text-[11.5px] text-[var(--ink-secondary)]">
-                Tenant-scoped by orgId
+                Automatic scoring, resume quotes, and interview guides
               </p>
             </div>
 
             <div className="rounded-xl p-3.5 bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
               <p className="text-[11px] uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
-                Vector Retrieval
+                Email notifications
               </p>
               <p className="mt-1 text-[14px] font-semibold text-[var(--ink-primary)]">
-                {session.system.vectorSearchMode === "atlas"
-                  ? "Atlas $vectorSearch"
-                  : "768-dim Cosine Engine"}
+                {session.system.emailConfigured ? "Active" : "Manual links"}
               </p>
               <p className="text-[11.5px] text-[var(--ink-secondary)]">
-                Quote threshold ≥ 0.85
-              </p>
-            </div>
-
-            <div className="rounded-xl p-3.5 bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
-              <p className="text-[11px] uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
-                Transactional SMTP
-              </p>
-              <p className="mt-1 text-[14px] font-semibold text-[var(--ink-primary)]">
-                {session.system.emailConfigured ? "Configured" : "Console Fallback"}
-              </p>
-              <p className="text-[11.5px] text-[var(--ink-secondary)]">
-                OTP, resets & invites
+                Verification codes, password resets, and team invites
               </p>
             </div>
           </div>

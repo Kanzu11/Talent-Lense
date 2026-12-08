@@ -65,6 +65,36 @@ const RawEnvSchema = z.object({
 
 const parsed = RawEnvSchema.parse(process.env);
 
+function validateProductionSecrets(cfg: typeof parsed): void {
+  if (cfg.NODE_ENV !== "production") return;
+
+  const isWeakSecret = (s: string) =>
+    s.length < 32 ||
+    s.includes("talentlens-dev-") ||
+    s.includes("replace-me-");
+
+  if (isWeakSecret(cfg.JWT_ACCESS_SECRET) || isWeakSecret(cfg.JWT_REFRESH_SECRET)) {
+    throw new Error(
+      "Production startup blocked: JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must each be unique random strings of at least 32 characters."
+    );
+  }
+  if (cfg.JWT_ACCESS_SECRET === cfg.JWT_REFRESH_SECRET) {
+    throw new Error(
+      "Production startup blocked: JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be distinct."
+    );
+  }
+  if (cfg.WEB_ORIGIN.trim().length === 0) {
+    throw new Error("Production startup blocked: WEB_ORIGIN must be configured.");
+  }
+  if (/localhost|127\.0\.0\.1/i.test(cfg.WEB_ORIGIN)) {
+    console.warn(
+      "[TalentLens Security] Warning: WEB_ORIGIN contains localhost/127.0.0.1 while NODE_ENV=production."
+    );
+  }
+}
+
+validateProductionSecrets(parsed);
+
 export function isEmailConfigured(): boolean {
   return (
     parsed.EMAIL_USER.trim().length > 0 && parsed.EMAIL_PASS.trim().length > 0

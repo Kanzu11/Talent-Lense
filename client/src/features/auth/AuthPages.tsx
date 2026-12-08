@@ -15,13 +15,13 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "../../design/Button.js";
 import { GlassPanel } from "../../design/GlassPanel.js";
+import { BrandLockup } from "../../design/Logo.js";
 import { useToast } from "../../design/Toast.js";
 import { apiRequest } from "../../lib/api.js";
 import {
-  useDemoLogin,
   useForgotPassword,
   useJoinOrg,
   useLogin,
@@ -36,8 +36,8 @@ const inputClass =
   "w-full h-10.5 sm:h-10 px-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[16px] sm:text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:border-[var(--accent)] transition-colors";
 
 export function LoginPage() {
+  const { data: session } = useSession();
   const login = useLogin();
-  const demoLogin = useDemoLogin();
   const navigate = useNavigate();
   const { notify } = useToast();
 
@@ -50,6 +50,10 @@ export function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
+  if (session) {
+    return <Navigate to="/jobs" replace />;
+  }
+
   async function onSubmit(values: LoginInput) {
     try {
       await login.mutateAsync(values);
@@ -59,18 +63,12 @@ export function LoginPage() {
     }
   }
 
-  async function onDemo() {
-    try {
-      await demoLogin.mutateAsync();
-      navigate("/jobs");
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Demo workspace unavailable", "error");
-    }
-  }
-
   return (
     <div className="min-h-[calc(100vh-4rem)] pt-28 pb-16 px-4 flex items-center justify-center">
       <GlassPanel className="w-full max-w-[410px] p-6 sm:p-7">
+        <Link to="/" className="inline-flex mb-4 hover:opacity-85 transition-opacity">
+          <BrandLockup size={24} className="text-[15px]" />
+        </Link>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
           Sign in to TalentLens
         </h1>
@@ -133,23 +131,6 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-[11.5px] text-[var(--ink-tertiary)]">
-          <div className="h-px flex-1 bg-[var(--border-hairline)]" />
-          <span>OR</span>
-          <div className="h-px flex-1 bg-[var(--border-hairline)]" />
-        </div>
-
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          className="w-full"
-          loading={demoLogin.isPending}
-          onClick={onDemo}
-        >
-          Continue with demo workspace
-        </Button>
-
         <p className="mt-5 text-center text-[13px] text-[var(--ink-secondary)]">
           New hiring team?{" "}
           <Link to="/register" className="text-[var(--accent)] font-medium hover:underline">
@@ -162,6 +143,7 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
+  const { data: session } = useSession();
   const registerMutation = useRegister();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -180,6 +162,10 @@ export function RegisterPage() {
     },
   });
 
+  if (session) {
+    return <Navigate to="/jobs" replace />;
+  }
+
   async function onSubmit(values: RegisterInput) {
     try {
       await registerMutation.mutateAsync(values);
@@ -193,11 +179,14 @@ export function RegisterPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)] pt-28 pb-16 px-4 flex items-center justify-center">
       <GlassPanel className="w-full max-w-[430px] p-6 sm:p-7">
+        <Link to="/" className="inline-flex mb-4 hover:opacity-85 transition-opacity">
+          <BrandLockup size={24} className="text-[15px]" />
+        </Link>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
           Create your workspace
         </h1>
         <p className="mt-1 text-[13.5px] text-[var(--ink-secondary)]">
-          Set up an isolated organization for your hiring team or agency.
+          Set up a private workspace for your hiring team or recruiting agency.
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-3.5" noValidate>
@@ -306,6 +295,10 @@ export function VerifyEmailPage() {
     defaultValues: { code: "" },
   });
 
+  if (session?.user.emailVerified) {
+    return <Navigate to="/jobs" replace />;
+  }
+
   async function onSubmit(values: VerifyEmailInput) {
     try {
       await verifyEmail.mutateAsync(values);
@@ -328,6 +321,9 @@ export function VerifyEmailPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)] pt-28 pb-16 px-4 flex items-center justify-center">
       <GlassPanel className="w-full max-w-[410px] p-6 sm:p-7">
+        <Link to="/" className="inline-flex mb-4 hover:opacity-85 transition-opacity">
+          <BrandLockup size={24} className="text-[15px]" />
+        </Link>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
           Verify your email
         </h1>
@@ -418,6 +414,9 @@ export function ForgotPasswordPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)] pt-28 pb-16 px-4 flex items-center justify-center">
       <GlassPanel className="w-full max-w-[410px] p-6 sm:p-7">
+        <Link to="/" className="inline-flex mb-4 hover:opacity-85 transition-opacity">
+          <BrandLockup size={24} className="text-[15px]" />
+        </Link>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
           Reset your password
         </h1>
@@ -497,6 +496,9 @@ export function ResetPasswordPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)] pt-28 pb-16 px-4 flex items-center justify-center">
       <GlassPanel className="w-full max-w-[420px] p-6 sm:p-7">
+        <Link to="/" className="inline-flex mb-4 hover:opacity-85 transition-opacity">
+          <BrandLockup size={24} className="text-[15px]" />
+        </Link>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
           Enter reset code
         </h1>
@@ -612,6 +614,9 @@ export function JoinOrgPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)] pt-28 pb-16 px-4 flex items-center justify-center">
       <GlassPanel className="w-full max-w-[420px] p-6 sm:p-7">
+        <Link to="/" className="inline-flex mb-4 hover:opacity-85 transition-opacity">
+          <BrandLockup size={24} className="text-[15px]" />
+        </Link>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
           {orgName ? `Join ${orgName}` : "Join team workspace"}
         </h1>

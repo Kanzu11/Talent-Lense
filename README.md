@@ -12,8 +12,8 @@ The repository is split into two self-contained, independently deployable apps (
 
 ```
 TalentLens/
-├─ client/                     React 19 + Vite + TypeScript + Tailwind CSS v4
-│  ├─ public/_redirects        SPA fallback for Netlify
+client/                     React 19 + Vite + TypeScript + Tailwind CSS v4
+│  ├─ public/                  favicon.svg, logo.svg, site.webmanifest, _redirects (Netlify)
 │  ├─ vercel.json              SPA rewrite for Vercel
 │  ├─ .env.example             Client env vars (VITE_API_URL, VITE_DEV_API_PROXY)
 │  └─ src/
@@ -87,7 +87,7 @@ Fill in `server/.env`:
 - `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET` — Strong 32+ character random strings
 - `EMAIL_USER` & `EMAIL_PASS` — SMTP credentials (e.g., Gmail + App Password) for 6-digit email verification codes, password resets, and teammate email invitations (`ADMIN_EMAIL` and `SUPERADMIN_EMAIL` are also supported for automatic role elevation and signup alerts)
 
-> **Zero-Config Local Demo Mode:** In `development`, if `MONGODB_URI` or `GEMINI_API_KEY` is left blank, the server automatically boots an ephemeral in-memory MongoDB instance, runs a deterministic lexical-vector RAG provider, and seeds the **Northstar Talent Partners** workspace (`demo@talentlens.dev` / `DemoPass123!`) with 2 roles and 8 evaluated PDF/DOCX resumes.
+> **Local Fallback Mode:** In `development`, if `MONGODB_URI` or `GEMINI_API_KEY` is left blank, the server automatically boots an ephemeral in-memory MongoDB instance and runs a deterministic local scoring provider so you can still develop offline after registering a workspace.
 
 ### 3. Provision MongoDB Atlas Vector Search Index & Seed Data
 ```bash
@@ -104,7 +104,19 @@ npm run dev
 ```
 - **Web Dashboard:** `http://localhost:5180`
 - **API Server:** `http://127.0.0.1:4000` (or the `PORT` configured in `server/.env`)
-- **Demo Credentials:** `demo@talentlens.dev` / `DemoPass123!`
+
+---
+
+## Security & Rate Limiting
+
+- **Auth & Sessions:** `bcryptjs` password hashing (`cost=12`) with constant-time dummy hash checking on unknown emails, `HS256`-pinned short-lived access (`15m`) + refresh (`7d`) JWTs in `HttpOnly` cookies, and `5`-attempt brute-force lockout on 6-digit email verification / password reset codes (`crypto.timingSafeEqual`).
+- **Production Secret Guard:** Server startup in `NODE_ENV=production` refuses weak/default/identical `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` values (< 32 chars) and requires an explicit `WEB_ORIGIN`.
+- **CSRF & Injection Defenses:** `Origin` validation against `WEB_ORIGIN` + `X-Requested-With: TalentLens` header enforcement on state-changing requests, recursive stripping of `$` / `.` / `__proto__` keys (`sanitizeRequestInput`), RFC-5322 email header injection guards + HTML-escaped SMTP templates, and strict Helmet CSP (`frame-ancestors 'none'`).
+- **Tiered Rate Limits (`express-rate-limit`):**
+  - Global `/api/*`: `300` req / `15 min`
+  - Auth endpoints (`/login`, `/register`, `/join`, `/verify-email`, `/reset-password`): `15` req / `15 min`
+  - Email dispatch (`/resend-verification`, `/forgot-password`, `/orgs/invite/email`): `6` req / `15 min`
+  - AI & resume uploads (`POST /candidates`, `/reevaluate`, `/rubric/suggest`): `20` req / `15 min`
 
 ---
 

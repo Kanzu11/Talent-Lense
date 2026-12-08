@@ -11,7 +11,6 @@ import {
 } from "../shared/index.js";
 import bcrypt from "bcryptjs";
 import { Router, type Response } from "express";
-import rateLimit from "express-rate-limit";
 import { getAIProvider } from "../ai/provider.js";
 import { getDatabaseMode, getVectorSearchMode } from "../config/db.js";
 import { env, isEmailConfigured, resolveRoleForEmail } from "../config/env.js";
@@ -22,6 +21,10 @@ import {
   requireAuth,
   setAuthCookies,
 } from "../middleware/requireAuth.js";
+import {
+  authStrictLimiter,
+  emailDispatchLimiter,
+} from "../middleware/security.js";
 import { OrganizationModel } from "../models/Organization.js";
 import { UserModel, type UserDoc } from "../models/User.js";
 import {
@@ -31,19 +34,14 @@ import {
   sendPasswordResetEmail,
   sendTeamInviteEmail,
   sendVerificationEmail,
+  timingSafeHashMatch,
 } from "../utils/mailer.js";
 
 export const authRouter = Router();
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: env.NODE_ENV === "test" ? 1000 : 50,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many authentication attempts. Try again shortly." },
-});
-
 const OTP_TTL_MS = 15 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync("talentlens-dummy-timing-guard", 12);
 
 async function buildSessionPayload(user: UserDoc & { createdAt?: Date }): Promise<AuthSession> {
   const org = await OrganizationModel.findById(user.orgId);
@@ -95,7 +93,7 @@ async function respondWithSession(
   res.status(status).json(payload);
 }
 
-authRouter.post("/register", authLimiter, async (req, res, next) => {
+authRouter.post("/register", authStrictLimiter, async (req, res, next) => {
   try {
     const input = RegisterInputSchema.parse(req.body);
     const existing = await UserModel.findOne({ email: input.email });
@@ -120,6 +118,7 @@ authRouter.post("/register", authLimiter, async (req, res, next) => {
       emailVerified: false,
       verificationCodeHash: hashOtpCode(verificationCode),
       verificationExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+      otpFailedAttempts: 0,
     });
 
     await sendVerificationEmail({
@@ -143,7 +142,7 @@ authRouter.post("/register", authLimiter, async (req, res, next) => {
   }
 });
 
-authRouter.post("/join", authLimiter, async (req, res, next) => {
+authRouter.post("/join", authStrictLimiter, async (req, res, next) => {
   try {
     const input = JoinOrgInputSchema.parse(req.body);
     const org = await OrganizationModel.findOne({ inviteCode: input.inviteCode });
@@ -169,6 +168,7 @@ authRouter.post("/join", authLimiter, async (req, res, next) => {
       emailVerified: false,
       verificationCodeHash: hashOtpCode(verificationCode),
       verificationExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+      otpFailedAttempts: 0,
     });
 
     await sendVerificationEmail({
@@ -184,13 +184,13 @@ authRouter.post("/join", authLimiter, async (req, res, next) => {
   }
 });
 
-authRouter.post("/verify-email", requireAuth, authLimiter, async (req, res, next) => {
+authRouter.post("/verify-email", requireAuth, authStrictLimiter, async (req, res, next) => {
   try {
     const input = VerifyEmailInputSchema.parse(req.body);
     const user = await UserModel.findOne({
       _id: req.auth!.userId,
       ...orgScope(req),
-    }).select("+verificationCodeHash +verificationExpiresAt");
+    }).select("+verificationCodeHash +verificationExpiresAt +otpFailedAttempts");
 
     if (!user) {
       throw new HttpError(404, "User not found.");
@@ -214,13 +214,27 @@ authRouter.post("/verify-email", requireAuth, authLimiter, async (req, res, next
       );
     }
 
-    if (user.verificationCodeHash !== hashOtpCode(input.code)) {
+    if (!timingSafeHashMatch(user.verificationCodeHash, input.code)) {
+      const attempts = (user.otpFailedAttempts ?? 0) + 1;
+      if (attempts >= MAX_OTP_ATTEMPTS) {
+        user.verificationCodeHash = null;
+        user.verificationExpiresAt = null;
+        user.otpFailedAttempts = 0;
+        await user.save();
+        throw new HttpError(
+          429,
+          "Too many incorrect code attempts. Request a new verification code."
+        );
+      }
+      user.otpFailedAttempts = attempts;
+      await user.save();
       throw new HttpError(400, "Incorrect verification code.");
     }
 
     user.emailVerified = true;
     user.verificationCodeHash = null;
     user.verificationExpiresAt = null;
+    user.otpFailedAttempts = 0;
     await user.save();
 
     const payload = await buildSessionPayload(user);
@@ -230,7 +244,7 @@ authRouter.post("/verify-email", requireAuth, authLimiter, async (req, res, next
   }
 });
 
-authRouter.post("/resend-verification", requireAuth, authLimiter, async (req, res, next) => {
+authRouter.post("/resend-verification", requireAuth, emailDispatchLimiter, async (req, res, next) => {
   try {
     const user = await UserModel.findOne({
       _id: req.auth!.userId,
@@ -251,6 +265,7 @@ authRouter.post("/resend-verification", requireAuth, authLimiter, async (req, re
         $set: {
           verificationCodeHash: hashOtpCode(nextCode),
           verificationExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+          otpFailedAttempts: 0,
         },
       }
     );
@@ -268,7 +283,7 @@ authRouter.post("/resend-verification", requireAuth, authLimiter, async (req, re
   }
 });
 
-authRouter.post("/forgot-password", authLimiter, async (req, res, next) => {
+authRouter.post("/forgot-password", emailDispatchLimiter, async (req, res, next) => {
   try {
     const input = ForgotPasswordInputSchema.parse(req.body);
     const user = await UserModel.findOne({ email: input.email });
@@ -281,6 +296,7 @@ authRouter.post("/forgot-password", authLimiter, async (req, res, next) => {
           $set: {
             resetCodeHash: hashOtpCode(resetCode),
             resetExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+            otpFailedAttempts: 0,
           },
         }
       );
@@ -302,21 +318,32 @@ authRouter.post("/forgot-password", authLimiter, async (req, res, next) => {
   }
 });
 
-authRouter.post("/reset-password", authLimiter, async (req, res, next) => {
+authRouter.post("/reset-password", authStrictLimiter, async (req, res, next) => {
   try {
     const input = ResetPasswordInputSchema.parse(req.body);
     const user = await UserModel.findOne({ email: input.email }).select(
-      "+resetCodeHash +resetExpiresAt"
+      "+resetCodeHash +resetExpiresAt +otpFailedAttempts"
     );
 
     const now = new Date();
-    if (
-      !user ||
-      !user.resetCodeHash ||
-      !user.resetExpiresAt ||
-      user.resetExpiresAt < now ||
-      user.resetCodeHash !== hashOtpCode(input.code)
-    ) {
+    if (!user || !user.resetCodeHash || !user.resetExpiresAt || user.resetExpiresAt < now) {
+      throw new HttpError(400, "Invalid or expired password reset code.");
+    }
+
+    if (!timingSafeHashMatch(user.resetCodeHash, input.code)) {
+      const attempts = (user.otpFailedAttempts ?? 0) + 1;
+      if (attempts >= MAX_OTP_ATTEMPTS) {
+        user.resetCodeHash = null;
+        user.resetExpiresAt = null;
+        user.otpFailedAttempts = 0;
+        await user.save();
+        throw new HttpError(
+          429,
+          "Too many incorrect reset attempts. Request a new reset code."
+        );
+      }
+      user.otpFailedAttempts = attempts;
+      await user.save();
       throw new HttpError(400, "Invalid or expired password reset code.");
     }
 
@@ -324,6 +351,7 @@ authRouter.post("/reset-password", authLimiter, async (req, res, next) => {
     user.emailVerified = true;
     user.resetCodeHash = null;
     user.resetExpiresAt = null;
+    user.otpFailedAttempts = 0;
     await user.save();
 
     await respondWithSession(res, user, 200);
@@ -332,35 +360,22 @@ authRouter.post("/reset-password", authLimiter, async (req, res, next) => {
   }
 });
 
-authRouter.post("/login", authLimiter, async (req, res, next) => {
+authRouter.post("/login", authStrictLimiter, async (req, res, next) => {
   try {
     const input = LoginInputSchema.parse(req.body);
     const user = await UserModel.findOne({ email: input.email });
-    if (!user) {
-      throw new HttpError(401, "Invalid email or password.");
-    }
 
-    const valid = await bcrypt.compare(input.password, user.passwordHash);
-    if (!valid) {
+    // Constant-time password comparison prevents email enumeration via timing side channels
+    const valid = await bcrypt.compare(
+      input.password,
+      user ? user.passwordHash : DUMMY_PASSWORD_HASH
+    );
+
+    if (!user || !valid) {
       throw new HttpError(401, "Invalid email or password.");
     }
 
     await respondWithSession(res, user, 200);
-  } catch (err) {
-    next(err);
-  }
-});
-
-authRouter.post("/demo", authLimiter, async (_req, res, next) => {
-  try {
-    const demoUser = await UserModel.findOne({ email: "demo@talentlens.dev" });
-    if (!demoUser) {
-      throw new HttpError(
-        404,
-        "Demo workspace has not been seeded yet. Run `npm run seed` or register a new workspace."
-      );
-    }
-    await respondWithSession(res, demoUser, 200);
   } catch (err) {
     next(err);
   }
@@ -388,7 +403,7 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
   }
 });
 
-authRouter.get("/invite-info/:code", async (req, res, next) => {
+authRouter.get("/invite-info/:code", authStrictLimiter, async (req, res, next) => {
   try {
     const org = await OrganizationModel.findOne({ inviteCode: req.params.code });
     if (!org) {
@@ -424,7 +439,7 @@ orgsRouter.get("/members", async (req, res, next) => {
   }
 });
 
-orgsRouter.post("/invite/email", async (req, res, next) => {
+orgsRouter.post("/invite/email", emailDispatchLimiter, async (req, res, next) => {
   try {
     if (req.auth!.role !== "admin" && req.auth!.role !== "superadmin") {
       throw new HttpError(403, "Only organization admins can send email invitations.");

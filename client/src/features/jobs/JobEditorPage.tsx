@@ -213,7 +213,7 @@ export function JobEditorPage() {
               <span>{isEditing ? "Back to candidate ranking" : "Back to roles"}</span>
             </Link>
             <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.024em] text-[var(--ink-primary)]">
-              {isEditing ? "Edit role & scoring rubric" : "Create role & scoring rubric"}
+              {isEditing ? "Edit role & requirements" : "Create role & requirements"}
             </h1>
           </div>
 
@@ -226,7 +226,7 @@ export function JobEditorPage() {
                   onChange={(e) => setReEvalAfterSave(e.target.checked)}
                   className="rounded accent-[var(--accent)]"
                 />
-                <span>Re-evaluate {existingJob.candidateCount} CVs on save</span>
+                <span>Re-score {existingJob.candidateCount} resumes on save</span>
               </label>
             )}
 
@@ -288,7 +288,7 @@ export function JobEditorPage() {
               <input
                 type="text"
                 required
-                placeholder="e.g. Senior Full-Stack & Applied AI Engineer"
+                placeholder="e.g. Senior Full-Stack Product Engineer"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className={inputStyle}
@@ -358,7 +358,7 @@ export function JobEditorPage() {
                   <span>
                     {suggestRubric.isPending
                       ? "Drafting..."
-                      : "Draft rubric from description"}
+                      : "Suggest requirements from description"}
                   </span>
                 </button>
               </div>
@@ -378,10 +378,10 @@ export function JobEditorPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">
-                  Weighted evaluation rubric
+                  Weighted requirements
                 </h2>
                 <p className="text-[12px] text-[var(--ink-tertiary)]">
-                  Missing any Must-have criterion automatically caps a candidate’s overall score at 49.
+                  Candidates missing any must-have requirement are automatically held below 50.
                 </p>
               </div>
               <Button
@@ -487,7 +487,7 @@ export function JobEditorPage() {
                         <input
                           type="text"
                           required
-                          placeholder="Requirement name (e.g. MongoDB Atlas Vector Search)"
+                          placeholder="Requirement name (e.g. 5+ years with React & TypeScript)"
                           value={crit.label}
                           onChange={(e) =>
                             updateCriterion(index, { label: e.target.value })
@@ -515,7 +515,7 @@ export function JobEditorPage() {
 
                     <input
                       type="text"
-                      placeholder="What verifiable resume evidence looks like (optional)"
+                      placeholder="What good experience looks like on a resume (optional)"
                       value={crit.description ?? ""}
                       onChange={(e) =>
                         updateCriterion(index, { description: e.target.value })

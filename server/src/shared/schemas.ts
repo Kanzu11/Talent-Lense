@@ -7,9 +7,18 @@ import { z } from "zod";
 export const UserRoleSchema = z.enum(["superadmin", "admin", "member"]);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
+export const SAFE_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+export const SafeEmailSchema = z
+  .string()
+  .trim()
+  .max(254, "Email is too long")
+  .email("Enter a valid work email")
+  .regex(SAFE_EMAIL_REGEX, "Enter a standard email address")
+  .toLowerCase();
+
 export const RegisterInputSchema = z.object({
   name: z.string().trim().min(2, "Full name must be at least 2 characters").max(80),
-  email: z.string().trim().email("Enter a valid work email").toLowerCase(),
+  email: SafeEmailSchema,
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
   organizationName: z
     .string()
@@ -21,15 +30,18 @@ export type RegisterInput = z.infer<typeof RegisterInputSchema>;
 
 export const JoinOrgInputSchema = z.object({
   name: z.string().trim().min(2, "Full name must be at least 2 characters").max(80),
-  email: z.string().trim().email("Enter a valid work email").toLowerCase(),
+  email: SafeEmailSchema,
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
   inviteCode: z.string().trim().min(6, "Invite code is required").max(64),
 });
 export type JoinOrgInput = z.infer<typeof JoinOrgInputSchema>;
 
 export const LoginInputSchema = z.object({
-  email: z.string().trim().email("Enter a valid email").toLowerCase(),
-  password: z.string().min(1, "Password is required"),
+  email: SafeEmailSchema,
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(128, "Password cannot exceed 128 characters"),
 });
 export type LoginInput = z.infer<typeof LoginInputSchema>;
 
@@ -42,12 +54,12 @@ export const VerifyEmailInputSchema = z.object({
 export type VerifyEmailInput = z.infer<typeof VerifyEmailInputSchema>;
 
 export const ForgotPasswordInputSchema = z.object({
-  email: z.string().trim().email("Enter a valid work email").toLowerCase(),
+  email: SafeEmailSchema,
 });
 export type ForgotPasswordInput = z.infer<typeof ForgotPasswordInputSchema>;
 
 export const ResetPasswordInputSchema = z.object({
-  email: z.string().trim().email("Enter a valid work email").toLowerCase(),
+  email: SafeEmailSchema,
   code: z
     .string()
     .trim()
@@ -57,7 +69,7 @@ export const ResetPasswordInputSchema = z.object({
 export type ResetPasswordInput = z.infer<typeof ResetPasswordInputSchema>;
 
 export const SendInviteEmailInputSchema = z.object({
-  email: z.string().trim().email("Enter a valid colleague email").toLowerCase(),
+  email: SafeEmailSchema,
 });
 export type SendInviteEmailInput = z.infer<typeof SendInviteEmailInputSchema>;
 

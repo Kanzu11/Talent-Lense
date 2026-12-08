@@ -6,37 +6,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLogout, useSession } from "../lib/queries.js";
 import { useTheme } from "../lib/theme.js";
 import { Button } from "./Button.js";
-
-function ApertureMark() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect
-        x="2.5"
-        y="2.5"
-        width="19"
-        height="19"
-        rx="6"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <circle
-        cx="12"
-        cy="12"
-        r="5"
-        stroke="var(--accent)"
-        strokeWidth="1.8"
-      />
-      <circle cx="12" cy="12" r="1.6" fill="var(--accent)" />
-    </svg>
-  );
-}
+import { LogoMark } from "./Logo.js";
 
 export function NavBar() {
   const { data: session } = useSession();
@@ -121,7 +91,7 @@ export function NavBar() {
             to={session ? "/jobs" : "/"}
             className="inline-flex items-center gap-2 text-[var(--ink-primary)] hover:opacity-85 transition-opacity shrink-0"
           >
-            <ApertureMark />
+            <LogoMark size={24} />
             <span className="font-semibold text-[15px] tracking-[-0.025em]">
               TalentLens
             </span>

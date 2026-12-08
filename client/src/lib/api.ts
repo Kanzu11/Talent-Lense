@@ -18,6 +18,7 @@ export async function apiRequest<T>(
   init: RequestInit = {}
 ): Promise<T> {
   const headers = new Headers(init.headers);
+  headers.set("X-Requested-With", "TalentLens");
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -29,7 +30,10 @@ export async function apiRequest<T>(
   });
 
   if (!res.ok) {
-    let message = `Request failed (${res.status})`;
+    let message =
+      res.status === 429
+        ? "Too many requests. Please wait a moment and try again."
+        : `Request failed (${res.status})`;
     try {
       const errBody = (await res.json()) as { error?: string };
       if (errBody.error) message = errBody.error;
@@ -48,6 +52,7 @@ export async function downloadExportFile(
 ): Promise<void> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "GET",
+    headers: { "X-Requested-With": "TalentLens" },
     credentials: "include",
   });
 

@@ -66,7 +66,7 @@ export function ComparePage() {
           </h1>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[13px] text-[var(--ink-secondary)]">
-              Comparing {candidates.length} applicants across {job.rubric.length} weighted criteria
+              Comparing {candidates.length} applicants across {job.rubric.length} role requirements
             </p>
             <span className="md:hidden text-[11.5px] text-[var(--ink-tertiary)]">
               Swipe horizontally to compare columns →
@@ -100,7 +100,7 @@ export function ComparePage() {
                           <Badge tone="low">Capped</Badge>
                         )}
                         <Badge tone="neutral">
-                          {c.verifiedCitationCount} cited
+                          {c.verifiedCitationCount} quotes
                         </Badge>
                       </div>
                     </div>
@@ -113,7 +113,7 @@ export function ComparePage() {
             {/* Executive Summary Row */}
             <div className="surface-card rounded-2xl p-4 sm:p-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-tertiary)] mb-3">
-                Synthesis & Risk Profile
+                Summary & Risks
               </p>
               <div className={clsx("grid gap-4", gridColsClass)}>
                 {candidates.map((c) => (
@@ -210,7 +210,7 @@ export function ComparePage() {
                             <div className="pt-1 border-t border-[var(--border-hairline)] text-[11.5px] text-[var(--ink-primary)]">
                               <span className="inline-flex items-center gap-1 text-[10.5px] text-[var(--band-high-fg)] font-medium mb-0.5">
                                 <CheckCircle2 className="h-3 w-3" />
-                                Cited L{topQuote.lineStart}
+                                Resume line {topQuote.lineStart}
                               </span>
                               <p className="italic text-[var(--ink-secondary)] line-clamp-3">
                                 “{topQuote.quote}”

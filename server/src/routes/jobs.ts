@@ -12,6 +12,7 @@ import { SUGGEST_RUBRIC_SYSTEM_PROMPT } from "../ai/prompts.js";
 import { getAIProvider } from "../ai/provider.js";
 import { HttpError } from "../middleware/errorHandler.js";
 import { orgScope, requireAuth } from "../middleware/requireAuth.js";
+import { aiAndUploadLimiter } from "../middleware/security.js";
 import { CandidateModel } from "../models/Candidate.js";
 import { EvaluationModel } from "../models/Evaluation.js";
 import { InterviewGuideModel } from "../models/InterviewGuide.js";
@@ -166,7 +167,7 @@ const SuggestResponseSchema = z.object({
   criteria: z.array(CriterionSchema),
 });
 
-jobsRouter.post("/rubric/suggest", async (req, res, next) => {
+jobsRouter.post("/rubric/suggest", aiAndUploadLimiter, async (req, res, next) => {
   try {
     const input = SuggestRubricInputSchema.parse(req.body);
     const provider = getAIProvider();
@@ -270,6 +271,7 @@ jobsRouter.get("/:id/candidates", async (req, res, next) => {
 
 jobsRouter.post(
   "/:id/candidates",
+  aiAndUploadLimiter,
   upload.array("files", 25),
   async (req, res, next) => {
     try {
@@ -328,7 +330,7 @@ jobsRouter.post(
   }
 );
 
-jobsRouter.post("/:id/reevaluate-all", async (req, res, next) => {
+jobsRouter.post("/:id/reevaluate-all", aiAndUploadLimiter, async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       throw new HttpError(400, "Invalid job ID");

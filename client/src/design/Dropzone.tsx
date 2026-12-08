@@ -66,10 +66,10 @@ export function Dropzone({
         </div>
         <div>
           <p className="text-[13.5px] font-medium text-[var(--ink-primary)]">
-            {uploading ? "Uploading resumes to RAG queue..." : "Drop candidate CVs here, or browse files"}
+            {uploading ? "Uploading resumes..." : "Drop resumes here, or browse files"}
           </p>
           <p className="text-[12px] text-[var(--ink-tertiary)]">
-            Single or bulk upload · PDF and DOCX up to 5 MB each (max 25 per batch)
+            Single or bulk upload · PDF or Word (.docx) up to 5 MB each (max 25 at once)
           </p>
         </div>
       </div>

@@ -179,11 +179,11 @@ const PIPELINE_STAGE_META: Record<
   Exclude<CandidateStatus, "done" | "failed">,
   { label: string; pct: number }
 > = {
-  queued: { label: "Queued in pipeline", pct: 12 },
-  parsing: { label: "Extracting CV lines", pct: 30 },
-  embedding: { label: "Embedding sections", pct: 52 },
-  evaluating: { label: "Verifying rubric citations", pct: 76 },
-  generating_guide: { label: "Drafting interview guide", pct: 92 },
+  queued: { label: "Waiting to start", pct: 12 },
+  parsing: { label: "Reading resume", pct: 30 },
+  embedding: { label: "Organizing experience & skills", pct: 52 },
+  evaluating: { label: "Matching against requirements", pct: 76 },
+  generating_guide: { label: "Preparing interview guide", pct: 92 },
 };
 
 export function PipelineProgressIndicator({

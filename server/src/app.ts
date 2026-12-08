@@ -6,6 +6,11 @@ import { getAIProvider } from "./ai/provider.js";
 import { getDatabaseMode, getVectorSearchMode } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import {
+  apiGlobalLimiter,
+  createCsrfOriginGuard,
+  sanitizeRequestInput,
+} from "./middleware/security.js";
 import { authRouter, orgsRouter } from "./routes/auth.js";
 import { candidatesRouter } from "./routes/candidates.js";
 import { jobsRouter } from "./routes/jobs.js";
@@ -19,6 +24,14 @@ export function createApp() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: "cross-origin" },
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+        },
+      },
     })
   );
 
@@ -37,14 +50,28 @@ export function createApp() {
     cors({
       origin: Array.from(allowedOrigins),
       credentials: true,
-      exposedHeaders: ["Content-Disposition"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+      exposedHeaders: [
+        "Content-Disposition",
+        "RateLimit-Limit",
+        "RateLimit-Remaining",
+        "RateLimit-Reset",
+      ],
     })
   );
 
-  app.use(express.json({ limit: "2mb" }));
+  app.use(createCsrfOriginGuard(allowedOrigins));
+  app.use(express.json({ limit: "512kb" }));
+  app.use(express.urlencoded({ extended: false, limit: "64kb" }));
   app.use(cookieParser());
+  app.use(sanitizeRequestInput);
+  app.use("/api", apiGlobalLimiter);
 
   app.get("/api/health", (_req, res) => {
+    if (env.NODE_ENV === "production") {
+      res.json({ ok: true });
+      return;
+    }
     const provider = getAIProvider();
     res.json({
       ok: true,
@@ -59,6 +86,10 @@ export function createApp() {
   app.use("/api/orgs", orgsRouter);
   app.use("/api/jobs", jobsRouter);
   app.use("/api/candidates", candidatesRouter);
+
+  app.use("/api/*", (_req, res) => {
+    res.status(404).json({ error: "API endpoint not found." });
+  });
 
   app.use(errorHandler);
 
