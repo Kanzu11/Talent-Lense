@@ -25,5 +25,20 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            "react-vendor": ["react", "react-dom", "react-router-dom"],
+            "data-vendor": [
+              "@tanstack/react-query",
+              "zod",
+              "react-hook-form",
+              "@hookform/resolvers",
+            ],
+          },
+        },
+      },
+    },
   };
 });

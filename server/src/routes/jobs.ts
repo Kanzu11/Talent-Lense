@@ -182,27 +182,6 @@ jobsRouter.post("/rubric/suggest", async (req, res, next) => {
   }
 });
 
-jobsRouter.post("/:id/rubric/suggest", async (req, res, next) => {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      throw new HttpError(400, "Invalid job ID");
-    }
-    const job = await JobModel.findOne({ _id: req.params.id, ...orgScope(req) });
-    if (!job) throw new HttpError(404, "Job not found");
-
-    const provider = getAIProvider();
-    const suggested = await provider.generateJSON({
-      system: SUGGEST_RUBRIC_SYSTEM_PROMPT,
-      prompt: `Role Title: ${job.title}\n\nJob Description:\n${job.description}`,
-      schema: SuggestResponseSchema,
-      schemaName: "SuggestRubric",
-    });
-    res.json({ criteria: suggested.criteria });
-  } catch (err) {
-    next(err);
-  }
-});
-
 jobsRouter.get("/:id", async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {

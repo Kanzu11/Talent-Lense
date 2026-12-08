@@ -1,7 +1,6 @@
 import { useIsFetching } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { GlassFilterDefs } from "./design/GlassFilterDefs.js";
 import { NavBar } from "./design/NavBar.js";
 import { JobsListSkeleton } from "./design/Skeleton.js";
 import {
@@ -70,7 +69,6 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <BrowserRouter>
-      <GlassFilterDefs />
       <GlobalFetchingBar />
       <NavBar />
       <main>

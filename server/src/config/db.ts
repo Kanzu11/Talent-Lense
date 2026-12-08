@@ -28,7 +28,7 @@ export async function connectDatabase(overrideUri?: string): Promise<{
       ? "memory"
       : "atlas";
     vectorSearchMode = databaseMode === "atlas" ? "atlas" : "cosine_fallback";
-    await mongoose.connect(targetUri);
+    await mongoose.connect(targetUri, { serverSelectionTimeoutMS: 8000 });
     return { mode: databaseMode, uri: targetUri };
   }
 

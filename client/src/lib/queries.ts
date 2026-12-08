@@ -219,6 +219,17 @@ export function useUpdateJob(jobId: string) {
   });
 }
 
+export function useArchiveJob() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (jobId: string) =>
+      apiRequest<{ ok: boolean }>(`/jobs/${jobId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+  });
+}
+
 export function useSuggestRubric() {
   return useMutation({
     mutationFn: async (input: SuggestRubricInput) => {
@@ -306,6 +317,21 @@ export function useReevaluateCandidate() {
     onSuccess: (item) => {
       qc.invalidateQueries({ queryKey: ["candidates", item.id] });
       qc.invalidateQueries({ queryKey: ["jobs", item.jobId, "candidates"] });
+    },
+  });
+}
+
+export function useDeleteCandidate(jobId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (candidateId: string) =>
+      apiRequest<{ ok: boolean }>(`/candidates/${candidateId}`, {
+        method: "DELETE",
+      }),
+    onSuccess: (_data, candidateId) => {
+      qc.removeQueries({ queryKey: ["candidates", candidateId] });
+      qc.invalidateQueries({ queryKey: ["jobs", jobId, "candidates"] });
+      qc.invalidateQueries({ queryKey: ["jobs"] });
     },
   });
 }

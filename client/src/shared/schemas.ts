@@ -1,11 +1,10 @@
 import { z } from "zod";
 
 // ============================================================================
-// Authentication & Organization Schemas
+// Authentication & Organization Schemas (Client Forms + API Types)
 // ============================================================================
 
-export const UserRoleSchema = z.enum(["superadmin", "admin", "member"]);
-export type UserRole = z.infer<typeof UserRoleSchema>;
+export type UserRole = "superadmin" | "admin" | "member";
 
 export const RegisterInputSchema = z.object({
   name: z.string().trim().min(2, "Full name must be at least 2 characters").max(80),
@@ -56,347 +55,238 @@ export const ResetPasswordInputSchema = z.object({
 });
 export type ResetPasswordInput = z.infer<typeof ResetPasswordInputSchema>;
 
-export const SendInviteEmailInputSchema = z.object({
-  email: z.string().trim().email("Enter a valid colleague email").toLowerCase(),
-});
-export type SendInviteEmailInput = z.infer<typeof SendInviteEmailInputSchema>;
+export interface SendInviteEmailInput {
+  email: string;
+}
 
-export const UserSummarySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.string().email(),
-  role: UserRoleSchema,
-  emailVerified: z.boolean(),
-  orgId: z.string(),
-  createdAt: z.string(),
-});
-export type UserSummary = z.infer<typeof UserSummarySchema>;
+export interface UserSummary {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  emailVerified: boolean;
+  orgId: string;
+  createdAt: string;
+}
 
-export const OrgSummarySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  inviteCode: z.string(),
-  memberCount: z.number(),
-  createdAt: z.string(),
-});
-export type OrgSummary = z.infer<typeof OrgSummarySchema>;
+export interface OrgSummary {
+  id: string;
+  name: string;
+  inviteCode: string;
+  memberCount: number;
+  createdAt: string;
+}
 
-export const SystemStatusSchema = z.object({
-  aiProvider: z.enum(["gemini", "openai", "mock"]),
-  aiModel: z.string(),
-  vectorSearchMode: z.enum(["atlas", "cosine_fallback"]),
-  databaseMode: z.enum(["atlas", "memory"]),
-  emailConfigured: z.boolean(),
-});
-export type SystemStatus = z.infer<typeof SystemStatusSchema>;
+export interface SystemStatus {
+  aiProvider: "gemini" | "openai" | "mock";
+  aiModel: string;
+  vectorSearchMode: "atlas" | "cosine_fallback";
+  databaseMode: "atlas" | "memory";
+  emailConfigured: boolean;
+}
 
-export const AuthSessionSchema = z.object({
-  user: UserSummarySchema,
-  organization: OrgSummarySchema,
-  system: SystemStatusSchema,
-});
-export type AuthSession = z.infer<typeof AuthSessionSchema>;
+export interface AuthSession {
+  user: UserSummary;
+  organization: OrgSummary;
+  system: SystemStatus;
+}
 
 // ============================================================================
-// Job & Scoring Rubric Schemas
+// Job & Scoring Rubric Types
 // ============================================================================
 
-export const CriterionKindSchema = z.enum(["must_have", "nice_to_have"]);
-export type CriterionKind = z.infer<typeof CriterionKindSchema>;
+export type CriterionKind = "must_have" | "nice_to_have";
 
-export const CriterionSchema = z.object({
-  id: z.string().min(1),
-  label: z.string().trim().min(2, "Requirement label is too short").max(120),
-  description: z.string().trim().max(400).optional().default(""),
-  kind: CriterionKindSchema,
-  weight: z.number().int().min(1).max(10),
-});
-export type Criterion = z.infer<typeof CriterionSchema>;
+export interface Criterion {
+  id: string;
+  label: string;
+  description?: string;
+  kind: CriterionKind;
+  weight: number;
+}
 
-export const RubricSchema = z
-  .array(CriterionSchema)
-  .min(1, "Add at least one scoring criterion")
-  .max(20, "Maximum 20 criteria per rubric");
-export type Rubric = z.infer<typeof RubricSchema>;
+export type JobStatus = "open" | "paused" | "archived";
 
-export const JobStatusSchema = z.enum(["open", "paused", "archived"]);
-export type JobStatus = z.infer<typeof JobStatusSchema>;
+export interface CreateJobInput {
+  title: string;
+  department?: string;
+  location?: string;
+  employmentType?: "Full-time" | "Contract" | "Part-time" | "Advisory";
+  description: string;
+  rubric: Criterion[];
+}
 
-export const CreateJobInputSchema = z.object({
-  title: z.string().trim().min(3, "Job title must be at least 3 characters").max(140),
-  department: z.string().trim().max(80).optional().default(""),
-  location: z.string().trim().max(80).optional().default("Remote"),
-  employmentType: z
-    .enum(["Full-time", "Contract", "Part-time", "Advisory"])
-    .optional()
-    .default("Full-time"),
-  description: z
-    .string()
-    .trim()
-    .min(40, "Paste a complete job description (at least 40 characters)")
-    .max(20000),
-  rubric: RubricSchema,
-});
-export type CreateJobInput = z.infer<typeof CreateJobInputSchema>;
+export type UpdateJobInput = Partial<CreateJobInput> & {
+  status?: JobStatus;
+};
 
-export const UpdateJobInputSchema = CreateJobInputSchema.partial().extend({
-  status: JobStatusSchema.optional(),
-});
-export type UpdateJobInput = z.infer<typeof UpdateJobInputSchema>;
+export interface SuggestRubricInput {
+  title: string;
+  description: string;
+}
 
-export const SuggestRubricInputSchema = z.object({
-  title: z.string().trim().min(2).max(140),
-  description: z.string().trim().min(40).max(20000),
-});
-export type SuggestRubricInput = z.infer<typeof SuggestRubricInputSchema>;
+export interface JobSummary {
+  id: string;
+  title: string;
+  department: string;
+  location: string;
+  employmentType: string;
+  status: JobStatus;
+  criteriaCount: number;
+  mustHaveCount: number;
+  candidateCount: number;
+  evaluatedCount: number;
+  processingCount: number;
+  topScore: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
 
-export const JobSummarySchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  department: z.string(),
-  location: z.string(),
-  employmentType: z.string(),
-  status: JobStatusSchema,
-  criteriaCount: z.number(),
-  mustHaveCount: z.number(),
-  candidateCount: z.number(),
-  evaluatedCount: z.number(),
-  processingCount: z.number(),
-  topScore: z.number().nullable(),
-  updatedAt: z.string(),
-  createdAt: z.string(),
-});
-export type JobSummary = z.infer<typeof JobSummarySchema>;
-
-export const JobDetailSchema = JobSummarySchema.extend({
-  description: z.string(),
-  rubric: RubricSchema,
-});
-export type JobDetail = z.infer<typeof JobDetailSchema>;
+export interface JobDetail extends JobSummary {
+  description: string;
+  rubric: Criterion[];
+}
 
 // ============================================================================
-// Resume Parsing, RAG Citations & Evaluation Schemas
+// Resume Parsing, Citations & Evaluation Types
 // ============================================================================
 
-export const ResumeSectionSchema = z.enum([
-  "summary",
-  "experience",
-  "projects",
-  "skills",
-  "education",
-  "certifications",
-  "general",
-]);
-export type ResumeSection = z.infer<typeof ResumeSectionSchema>;
+export type ResumeSection =
+  | "summary"
+  | "experience"
+  | "projects"
+  | "skills"
+  | "education"
+  | "certifications"
+  | "general";
 
-export const CandidateStatusSchema = z.enum([
-  "queued",
-  "parsing",
-  "embedding",
-  "evaluating",
-  "generating_guide",
-  "done",
-  "failed",
-]);
-export type CandidateStatus = z.infer<typeof CandidateStatusSchema>;
+export type CandidateStatus =
+  | "queued"
+  | "parsing"
+  | "embedding"
+  | "evaluating"
+  | "generating_guide"
+  | "done"
+  | "failed";
 
-export const VerdictSchema = z.enum(["met", "partial", "missing", "unclear"]);
-export type Verdict = z.infer<typeof VerdictSchema>;
+export type Verdict = "met" | "partial" | "missing" | "unclear";
 
-export const CitationInputSchema = z.object({
-  chunkId: z.string(),
-  quote: z.string().min(4),
-});
-export type CitationInput = z.infer<typeof CitationInputSchema>;
+export interface VerifiedCitation {
+  chunkId: string;
+  quote: string;
+  verified: boolean;
+  similarity: number;
+  section: ResumeSection;
+  lineStart: number;
+  lineEnd: number;
+}
 
-export const VerifiedCitationSchema = z.object({
-  chunkId: z.string(),
-  quote: z.string(),
-  verified: z.boolean(),
-  similarity: z.number().min(0).max(1),
-  section: ResumeSectionSchema,
-  lineStart: z.number().int().min(1),
-  lineEnd: z.number().int().min(1),
-});
-export type VerifiedCitation = z.infer<typeof VerifiedCitationSchema>;
+export interface RedFlag {
+  severity: "high" | "medium" | "low";
+  title: string;
+  detail: string;
+  lineStart?: number;
+  lineEnd?: number;
+}
 
-export const CriterionLLMResultSchema = z.object({
-  criterionId: z.string(),
-  score: z.number().min(0).max(10),
-  verdict: VerdictSchema,
-  reasoning: z.string(),
-  citations: z.array(CitationInputSchema),
-});
-export type CriterionLLMResult = z.infer<typeof CriterionLLMResultSchema>;
+export interface CriterionEvaluation {
+  criterionId: string;
+  label: string;
+  kind: CriterionKind;
+  weight: number;
+  score: number;
+  verdict: Verdict;
+  reasoning: string;
+  citations: VerifiedCitation[];
+}
 
-export const RedFlagSchema = z.object({
-  severity: z.enum(["high", "medium", "low"]),
-  title: z.string(),
-  detail: z.string(),
-  lineStart: z.number().int().optional(),
-  lineEnd: z.number().int().optional(),
-});
-export type RedFlag = z.infer<typeof RedFlagSchema>;
-
-export const EvaluationLLMOutputSchema = z.object({
-  candidateName: z.string().optional(),
-  candidateEmail: z.string().optional(),
-  candidateHeadline: z.string().optional(),
-  yearsExperienceEstimate: z.number().min(0).max(50).optional(),
-  summary: z.string(),
-  criteria: z.array(CriterionLLMResultSchema),
-  redFlags: z.array(RedFlagSchema),
-});
-export type EvaluationLLMOutput = z.infer<typeof EvaluationLLMOutputSchema>;
-
-export const CriterionEvaluationSchema = z.object({
-  criterionId: z.string(),
-  label: z.string(),
-  kind: CriterionKindSchema,
-  weight: z.number(),
-  score: z.number().min(0).max(10),
-  verdict: VerdictSchema,
-  reasoning: z.string(),
-  citations: z.array(VerifiedCitationSchema),
-});
-export type CriterionEvaluation = z.infer<typeof CriterionEvaluationSchema>;
-
-export const EvaluationDetailSchema = z.object({
-  overallScore: z.number().min(0).max(100),
-  rawWeightedScore: z.number().min(0).max(100),
-  cappedByMustHave: z.boolean(),
-  summary: z.string(),
-  criteria: z.array(CriterionEvaluationSchema),
-  redFlags: z.array(RedFlagSchema),
-  missingMustHaves: z.array(z.string()),
-  verifiedCitationCount: z.number(),
-  totalCitationCount: z.number(),
-  model: z.string(),
-  evaluatedAt: z.string(),
-});
-export type EvaluationDetail = z.infer<typeof EvaluationDetailSchema>;
+export interface EvaluationDetail {
+  overallScore: number;
+  rawWeightedScore: number;
+  cappedByMustHave: boolean;
+  summary: string;
+  criteria: CriterionEvaluation[];
+  redFlags: RedFlag[];
+  missingMustHaves: string[];
+  verifiedCitationCount: number;
+  totalCitationCount: number;
+  model: string;
+  evaluatedAt: string;
+}
 
 // ============================================================================
-// Tailored Interview Guide Schemas
+// Tailored Interview Guide Types
 // ============================================================================
 
-export const QuestionCategorySchema = z.enum([
-  "technical_deep_dive",
-  "gap_probe",
-  "behavioral",
-]);
-export type QuestionCategory = z.infer<typeof QuestionCategorySchema>;
+export type QuestionCategory = "technical_deep_dive" | "gap_probe" | "behavioral";
 
-export const InterviewQuestionSchema = z.object({
-  id: z.string(),
-  category: QuestionCategorySchema,
-  question: z.string(),
-  targetClaimOrGap: z.string(),
-  relatedCriterionLabel: z.string().optional(),
-  sourceQuote: z.string().optional(),
-  lineStart: z.number().int().optional(),
-  lineEnd: z.number().int().optional(),
-  whatToListenFor: z.string(),
-  strongAnswer: z.string(),
-  weakAnswer: z.string(),
-});
-export type InterviewQuestion = z.infer<typeof InterviewQuestionSchema>;
+export interface InterviewQuestion {
+  id: string;
+  category: QuestionCategory;
+  question: string;
+  targetClaimOrGap: string;
+  relatedCriterionLabel?: string;
+  sourceQuote?: string;
+  lineStart?: number;
+  lineEnd?: number;
+  whatToListenFor: string;
+  strongAnswer: string;
+  weakAnswer: string;
+}
 
-export const InterviewGuideLLMOutputSchema = z.object({
-  focusSummary: z.string(),
-  recommendedDurationMinutes: z.number().int().min(15).max(120),
-  technical: z.array(
-    z.object({
-      question: z.string(),
-      targetClaimOrGap: z.string(),
-      relatedCriterionLabel: z.string().optional(),
-      sourceQuote: z.string().optional(),
-      whatToListenFor: z.string(),
-      strongAnswer: z.string(),
-      weakAnswer: z.string(),
-    })
-  ),
-  gapProbing: z.array(
-    z.object({
-      question: z.string(),
-      targetClaimOrGap: z.string(),
-      relatedCriterionLabel: z.string().optional(),
-      whatToListenFor: z.string(),
-      strongAnswer: z.string(),
-      weakAnswer: z.string(),
-    })
-  ),
-  behavioral: z.array(
-    z.object({
-      question: z.string(),
-      targetClaimOrGap: z.string(),
-      whatToListenFor: z.string(),
-      strongAnswer: z.string(),
-      weakAnswer: z.string(),
-    })
-  ),
-});
-export type InterviewGuideLLMOutput = z.infer<typeof InterviewGuideLLMOutputSchema>;
-
-export const InterviewGuideDetailSchema = z.object({
-  focusSummary: z.string(),
-  recommendedDurationMinutes: z.number(),
-  technical: z.array(InterviewQuestionSchema),
-  gapProbing: z.array(InterviewQuestionSchema),
-  behavioral: z.array(InterviewQuestionSchema),
-  model: z.string(),
-  generatedAt: z.string(),
-});
-export type InterviewGuideDetail = z.infer<typeof InterviewGuideDetailSchema>;
+export interface InterviewGuideDetail {
+  focusSummary: string;
+  recommendedDurationMinutes: number;
+  technical: InterviewQuestion[];
+  gapProbing: InterviewQuestion[];
+  behavioral: InterviewQuestion[];
+  model: string;
+  generatedAt: string;
+}
 
 // ============================================================================
 // Candidate List, Detail & Comparison Payloads
 // ============================================================================
 
-export const CandidateListItemSchema = z.object({
-  id: z.string(),
-  jobId: z.string(),
-  name: z.string(),
-  email: z.string().nullable(),
-  headline: z.string().nullable(),
-  yearsExperience: z.number().nullable(),
-  fileName: z.string(),
-  fileType: z.enum(["pdf", "docx"]),
-  status: CandidateStatusSchema,
-  error: z.string().nullable(),
-  overallScore: z.number().nullable(),
-  cappedByMustHave: z.boolean(),
-  metCount: z.number(),
-  partialCount: z.number(),
-  missingCount: z.number(),
-  redFlagCount: z.number(),
-  verifiedCitationCount: z.number(),
-  summary: z.string().nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-export type CandidateListItem = z.infer<typeof CandidateListItemSchema>;
+export interface CandidateListItem {
+  id: string;
+  jobId: string;
+  name: string;
+  email: string | null;
+  headline: string | null;
+  yearsExperience: number | null;
+  fileName: string;
+  fileType: "pdf" | "docx";
+  status: CandidateStatus;
+  error: string | null;
+  overallScore: number | null;
+  cappedByMustHave: boolean;
+  metCount: number;
+  partialCount: number;
+  missingCount: number;
+  redFlagCount: number;
+  verifiedCitationCount: number;
+  summary: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export const ResumeChunkMetaSchema = z.object({
-  chunkKey: z.string(),
-  section: ResumeSectionSchema,
-  lineStart: z.number(),
-  lineEnd: z.number(),
-  text: z.string(),
-});
-export type ResumeChunkMeta = z.infer<typeof ResumeChunkMetaSchema>;
+export interface ResumeChunkMeta {
+  chunkKey: string;
+  section: ResumeSection;
+  lineStart: number;
+  lineEnd: number;
+  text: string;
+}
 
-export const CandidateDetailSchema = CandidateListItemSchema.extend({
-  lines: z.array(z.string()),
-  chunks: z.array(ResumeChunkMetaSchema),
-  evaluation: EvaluationDetailSchema.nullable(),
-  guide: InterviewGuideDetailSchema.nullable(),
-});
-export type CandidateDetail = z.infer<typeof CandidateDetailSchema>;
+export interface CandidateDetail extends CandidateListItem {
+  lines: string[];
+  chunks: ResumeChunkMeta[];
+  evaluation: EvaluationDetail | null;
+  guide: InterviewGuideDetail | null;
+}
 
-export const ComparePayloadSchema = z.object({
-  job: JobDetailSchema,
-  candidates: z.array(CandidateDetailSchema),
-});
-export type ComparePayload = z.infer<typeof ComparePayloadSchema>;
-
+export interface ComparePayload {
+  job: JobDetail;
+  candidates: CandidateDetail[];
+}

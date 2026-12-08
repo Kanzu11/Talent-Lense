@@ -102,53 +102,45 @@ candidatesRouter.delete("/:id", async (req, res, next) => {
   }
 });
 
-candidatesRouter.get("/:id/guide", async (req, res, next) => {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      throw new HttpError(400, "Invalid candidate ID");
-    }
-    const guide = await InterviewGuideModel.findOne({
-      candidateId: req.params.id,
-      ...orgScope(req),
-    });
-    if (!guide) {
-      throw new HttpError(404, "Interview guide is not ready yet.");
-    }
-    res.json({ guide: serializeGuide(guide) });
-  } catch (err) {
-    next(err);
+async function loadGuideExportContext(
+  candidateId: string,
+  orgId: mongoose.Types.ObjectId
+) {
+  if (!mongoose.isValidObjectId(candidateId)) {
+    throw new HttpError(400, "Invalid candidate ID");
   }
-});
+  const candidate = await CandidateModel.findOne({ _id: candidateId, orgId });
+  if (!candidate) throw new HttpError(404, "Candidate not found");
 
-candidatesRouter.get("/:id/guide.md", async (req, res, next) => {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      throw new HttpError(400, "Invalid candidate ID");
-    }
-    const candidate = await CandidateModel.findOne({
-      _id: req.params.id,
-      ...orgScope(req),
-    });
-    if (!candidate) throw new HttpError(404, "Candidate not found");
+  const [job, evaluation, guide] = await Promise.all([
+    JobModel.findOne({ _id: candidate.jobId, orgId }),
+    EvaluationModel.findOne({ candidateId: candidate._id, orgId }),
+    InterviewGuideModel.findOne({ candidateId: candidate._id, orgId }),
+  ]);
 
-    const [job, evaluation, guide] = await Promise.all([
-      JobModel.findOne({ _id: candidate.jobId, ...orgScope(req) }),
-      EvaluationModel.findOne({ candidateId: candidate._id, ...orgScope(req) }),
-      InterviewGuideModel.findOne({ candidateId: candidate._id, ...orgScope(req) }),
-    ]);
+  if (!guide) {
+    throw new HttpError(404, "Interview guide is not ready yet.");
+  }
 
-    if (!guide) {
-      throw new HttpError(404, "Interview guide is not ready yet.");
-    }
-
-    const md = renderGuideMarkdown({
+  return {
+    slug: candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    payload: {
       candidate: serializeCandidateListItem(candidate),
       jobTitle: job?.title ?? "Role",
       evaluation: serializeEvaluation(evaluation),
       guide: serializeGuide(guide)!,
-    });
+    },
+  };
+}
 
-    const slug = candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+candidatesRouter.get("/:id/guide.md", async (req, res, next) => {
+  try {
+    const { slug, payload } = await loadGuideExportContext(
+      req.params.id,
+      req.auth!.orgId
+    );
+    const md = renderGuideMarkdown(payload);
+
     res.setHeader("Content-Type", "text/markdown; charset=utf-8");
     res.setHeader(
       "Content-Disposition",
@@ -162,33 +154,12 @@ candidatesRouter.get("/:id/guide.md", async (req, res, next) => {
 
 candidatesRouter.get("/:id/guide.pdf", async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      throw new HttpError(400, "Invalid candidate ID");
-    }
-    const candidate = await CandidateModel.findOne({
-      _id: req.params.id,
-      ...orgScope(req),
-    });
-    if (!candidate) throw new HttpError(404, "Candidate not found");
+    const { slug, payload } = await loadGuideExportContext(
+      req.params.id,
+      req.auth!.orgId
+    );
+    const pdfBuffer = await renderGuidePdfBuffer(payload);
 
-    const [job, evaluation, guide] = await Promise.all([
-      JobModel.findOne({ _id: candidate.jobId, ...orgScope(req) }),
-      EvaluationModel.findOne({ candidateId: candidate._id, ...orgScope(req) }),
-      InterviewGuideModel.findOne({ candidateId: candidate._id, ...orgScope(req) }),
-    ]);
-
-    if (!guide) {
-      throw new HttpError(404, "Interview guide is not ready yet.");
-    }
-
-    const pdfBuffer = await renderGuidePdfBuffer({
-      candidate: serializeCandidateListItem(candidate),
-      jobTitle: job?.title ?? "Role",
-      evaluation: serializeEvaluation(evaluation),
-      guide: serializeGuide(guide)!,
-    });
-
-    const slug = candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",

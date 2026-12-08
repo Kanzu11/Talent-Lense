@@ -9,9 +9,10 @@ import {
   FileText,
   Quote,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, type BadgeTone } from "../../design/Badge.js";
 import { Button } from "../../design/Button.js";
 import { ScoreRing } from "../../design/ScoreRing.js";
@@ -24,6 +25,7 @@ import { useToast } from "../../design/Toast.js";
 import { downloadExportFile } from "../../lib/api.js";
 import {
   useCandidateDetail,
+  useDeleteCandidate,
   useJobDetail,
   useReevaluateCandidate,
 } from "../../lib/queries.js";
@@ -114,6 +116,8 @@ export function CandidateDetailPage() {
   const { data: job } = useJobDetail(jobId);
   const { data: candidate, isLoading } = useCandidateDetail(cid);
   const reevaluate = useReevaluateCandidate();
+  const deleteCandidate = useDeleteCandidate(jobId);
+  const navigate = useNavigate();
   const { notify } = useToast();
 
   const [tab, setTab] = useState<DetailTab>("evaluation");
@@ -287,6 +291,32 @@ export function CandidateDetailPage() {
                 }}
               >
                 Re-evaluate
+              </Button>
+
+              <Button
+                size="sm"
+                variant="ghost"
+                loading={deleteCandidate.isPending}
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={async () => {
+                  if (!window.confirm(`Remove ${candidate.name} from this role?`)) {
+                    return;
+                  }
+                  try {
+                    await deleteCandidate.mutateAsync(candidate.id);
+                    notify(`Removed ${candidate.name}.`, "default");
+                    navigate(`/jobs/${jobId}`);
+                  } catch (err) {
+                    notify(
+                      err instanceof Error
+                        ? err.message
+                        : "Could not remove candidate",
+                      "error"
+                    );
+                  }
+                }}
+              >
+                Remove
               </Button>
 
               {guide && (

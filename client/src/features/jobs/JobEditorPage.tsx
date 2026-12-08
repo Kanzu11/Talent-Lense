@@ -14,6 +14,7 @@ import { Button } from "../../design/Button.js";
 import { SegmentedControl } from "../../design/SegmentedControl.js";
 import { useToast } from "../../design/Toast.js";
 import {
+  useArchiveJob,
   useCreateJob,
   useJobDetail,
   useReevaluateAllForJob,
@@ -62,6 +63,7 @@ export function JobEditorPage() {
 
   const createJob = useCreateJob();
   const updateJob = useUpdateJob(id ?? "");
+  const archiveJob = useArchiveJob();
   const reevaluateAll = useReevaluateAllForJob(id ?? "");
   const suggestRubric = useSuggestRubric();
   const navigate = useNavigate();
@@ -226,6 +228,36 @@ export function JobEditorPage() {
                 />
                 <span>Re-evaluate {existingJob.candidateCount} CVs on save</span>
               </label>
+            )}
+
+            {isEditing && id && (
+              <Button
+                type="button"
+                size="md"
+                variant="danger"
+                loading={archiveJob.isPending}
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      "Archive this role? It will be hidden from active roles."
+                    )
+                  ) {
+                    return;
+                  }
+                  try {
+                    await archiveJob.mutateAsync(id);
+                    notify("Role archived.", "default");
+                    navigate("/jobs");
+                  } catch (err) {
+                    notify(
+                      err instanceof Error ? err.message : "Could not archive role",
+                      "error"
+                    );
+                  }
+                }}
+              >
+                Archive role
+              </Button>
             )}
 
             <Button
