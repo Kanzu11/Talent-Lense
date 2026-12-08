@@ -6,13 +6,30 @@ TalentLens AI is an internal recruiting assistant for hiring managers and boutiq
 
 ---
 
+## Screenshots
+
+### Open Roles & Pipeline (Dark Mode)
+![Open roles dashboard in dark mode](./docs/screenshots/open-roles-dark.jpg)
+
+### Role & Weighted Requirements Builder (Light Mode)
+![Create role and weighted requirements builder in light mode](./docs/screenshots/create-role-light.jpg)
+
+### Candidate Score, Verified Resume Quotes & Exports (Light Mode)
+![Candidate detail view with resume transcript and PDF export](./docs/screenshots/candidate-review-light.jpg)
+
+### Workspace Settings & Team Invitations (Dark Mode)
+![Workspace settings and team invitations in dark mode](./docs/screenshots/workspace-settings-dark.jpg)
+
+---
+
 ## Architecture Overview
 
 The repository is split into two self-contained, independently deployable apps (`client/` and `server/`), each with its own `package.json`, `tsconfig.json`, `eslint.config.mjs`, and `.env.example`:
 
 ```
 TalentLens/
-client/                     React 19 + Vite + TypeScript + Tailwind CSS v4
+├─ docs/screenshots/           Application screenshots referenced in README
+├─ client/                     React 19 + Vite + TypeScript + Tailwind CSS v4
 │  ├─ public/                  favicon.svg, logo.svg, site.webmanifest, _redirects (Netlify)
 │  ├─ vercel.json              SPA rewrite for Vercel
 │  ├─ .env.example             Client env vars (VITE_API_URL, VITE_DEV_API_PROXY)
