@@ -30,7 +30,7 @@ async function main() {
   }
 
   const app = createApp();
-  const host = env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
+  const host = process.env.HOST?.trim() || "0.0.0.0";
   app.listen(env.PORT, host, () => {
     console.log(`[TalentLens API] Listening on http://${host}:${env.PORT}`);
   });
